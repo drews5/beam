@@ -1,0 +1,19 @@
+---
+import { Image } from 'astro:assets';
+import { events } from '../data/events';
+const pick = ['dayna-frank', 'collage-night', 'walker-art-center'];
+const posters = pick.map((id) => events.find((e) => e.id === id)!);
+const { lit = false } = Astro.props;
+---
+<div class:list={['scene', lit ? 'scene-lit' : 'scene-dark']} aria-hidden={lit ? 'true' : undefined}>
+  <div class="scene-inner">
+    {lit
+      ? <p class="hero-title">Shining a light on creative industries</p>
+      : <h1 class="hero-title">Shining a light on creative industries</h1>}
+    <div class="hero-posters">
+      {posters.map((e, i) => (
+        <Image src={e.image} alt="" widths={[240, 420, 640]} sizes="(max-width: 800px) 40vw, 24vw" loading="eager" fetchpriority={i === 0 ? 'high' : 'auto'} class={`hp hp-${i + 1}`} />
+      ))}
+    </div>
+  </div>
+</div>

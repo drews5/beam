@@ -1,0 +1,55 @@
+---
+import { Image, getImage } from 'astro:assets';
+import Base from '../../layouts/Base.astro';
+import { events, longDate, timeRange, mapUrl, type BeamEvent } from '../../data/events';
+
+export function getStaticPaths() {
+  const ordered = [...events].sort((a, b) => a.start.localeCompare(b.start));
+  return ordered.map((event, i) => ({
+    params: { id: event.id },
+    props: { event, prev: ordered[i - 1], next: ordered[i + 1] },
+  }));
+}
+interface Props { event: BeamEvent; prev?: BeamEvent; next?: BeamEvent }
+const { event, prev, next } = Astro.props;
+const og = await getImage({ src: event.image, width: 1200, format: 'jpg' });
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Event',
+  name: event.title,
+  description: event.description,
+  startDate: event.start,
+  endDate: event.end,
+  image: new URL(og.src, Astro.site).href,
+  eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
+  location: { '@type': 'Place', name: event.location, address: 'Minneapolis, MN' },
+  organizer: { '@type': 'Organization', name: 'BEAM', url: 'https://www.beamumn.org' },
+};
+---
+<Base title={`${event.title} | BEAM`} description={event.description} image={og.src} jsonLd={jsonLd}>
+  <article class:list={['event', { 'event-wide': event.image.width > event.image.height }]}>
+    <div class="event-poster">
+      <Image src={event.image} alt={event.alt} widths={[480, 800, 1200]} sizes="(max-width: 800px) 90vw, 45vw" loading="eager" fetchpriority="high" style={`view-transition-name: poster-${event.id}`} />
+    </div>
+    <div class="event-info">
+      <h1>{event.title}</h1>
+      <p class="event-lede">{event.description}</p>
+      <dl>
+        <div><dt>Date</dt><dd><time datetime={event.start}>{longDate(event)}</time></dd></div>
+        <div><dt>Time</dt><dd>{timeRange(event)}</dd></div>
+        <div><dt>Place</dt><dd>{event.location}<br /><a href={mapUrl(event)}>Open in Google Maps</a></dd></div>
+      </dl>
+      {event.details && (
+        <div class="event-details">
+          <h2>Schedule</h2>
+          <ul>{event.details.map((d) => <li>{d}</li>)}</ul>
+        </div>
+      )}
+    </div>
+  </article>
+  <nav class="event-nav" aria-label="More events">
+    {prev ? <a href={`/event/${prev.id}`}><span>Earlier</span>{prev.title}</a> : <span></span>}
+    <a class="all" href="/#events">All events</a>
+    {next ? <a class="end" href={`/event/${next.id}`}><span>Later</span>{next.title}</a> : <span></span>}
+  </nav>
+</Base>

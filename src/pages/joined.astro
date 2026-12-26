@@ -1,0 +1,16 @@
+---
+import Base from '../layouts/Base.astro';
+---
+<Base title="Mailing list | BEAM" description="BEAM mailing list." noindex>
+  <section class="message">
+    <h1 data-title>You're on the list</h1>
+    <p data-body>We'll email you about the next event.</p>
+    <a class="button" href="/#events">See past events</a>
+  </section>
+</Base>
+<script>
+  if (new URLSearchParams(location.search).has('error')) {
+    document.querySelector('[data-title]')!.textContent = "That didn't go through";
+    document.querySelector('[data-body]')!.textContent = "Check the address and try again, or email beam@umn.edu and we'll add you.";
+  }
+</script>

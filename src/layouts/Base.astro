@@ -1,0 +1,58 @@
+---
+import '@fontsource/caprasimo/latin-400.css';
+import '@fontsource-variable/instrument-sans/wght.css';
+import '../styles/global.css';
+import Analytics from '@vercel/analytics/astro';
+import Logo from '../components/Logo.astro';
+
+interface Props {
+  title: string;
+  description: string;
+  image?: string;
+  noindex?: boolean;
+  jsonLd?: object;
+}
+const { title, description, image = '/og.jpg', noindex = false, jsonLd } = Astro.props;
+const canonical = new URL(Astro.url.pathname.replace(/(.)\/$/, '$1'), Astro.site);
+const home = Astro.url.pathname === '/' ? '' : '/';
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    {noindex && <meta name="robots" content="noindex" />}
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta name="theme-color" content="#1a0b2e" />
+    <meta property="og:site_name" content="BEAM at the University of Minnesota" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={new URL(image, Astro.site)} />
+    <meta name="twitter:card" content="summary_large_image" />
+    {jsonLd && <script type="application/ld+json" is:inline set:html={JSON.stringify(jsonLd).replace(/</g, '\\u003c')} />}
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="site-header">
+      <a class="brand" href="/"><Logo class="logo" /></a>
+      <nav aria-label="Main">
+        <a href={`${home}#about`}>About</a>
+        <a href={`${home}#events`}>Events</a>
+        <a href={`${home}#board`}>Board</a>
+        <a href={`${home}#contact`}>Contact</a>
+      </nav>
+    </header>
+    <main id="main"><slot /></main>
+    <footer class="site-footer">
+      <p>© {new Date().getFullYear()} Business of Entertainment, Arts, and Music</p>
+      <p>BEAM is a Registered Student Organization and is independent from the University of Minnesota.</p>
+    </footer>
+    <Analytics />
+  </body>
+</html>

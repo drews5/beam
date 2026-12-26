@@ -1,0 +1,160 @@
+---
+import { Image } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import HeroScene from '../components/HeroScene.astro';
+import Signup from '../components/Signup.astro';
+import { events, newestFirst, shortDate, longDate, timeRange } from '../data/events';
+import { board } from '../data/board';
+
+const now = new Date();
+const upcoming = events
+  .filter((e) => new Date(e.end) > now)
+  .sort((a, b) => a.start.localeCompare(b.start));
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Organization',
+  name: 'Business of Entertainment, Arts, and Music (BEAM)',
+  url: 'https://www.beamumn.org',
+  logo: 'https://www.beamumn.org/favicon.svg',
+  email: 'beam@umn.edu',
+  sameAs: ['https://instagram.com/beam.umn'],
+};
+---
+<Base
+  title="BEAM | Business of Entertainment, Arts, and Music at the University of Minnesota"
+  description="BEAM is a University of Minnesota student organization for people who want to work in music, film, theater, art and sports. Guest speakers, site visits and social nights."
+  jsonLd={jsonLd}
+>
+  <section class="hero" data-hero>
+    <HeroScene />
+    <HeroScene lit />
+    <div class="hero-actions">
+      <p>BEAM is the student organization for the business of entertainment, arts and music at the University of Minnesota</p>
+      <Signup id="hero-email" />
+    </div>
+  </section>
+
+  <section class="about" id="about">
+    <h2>The people who run the show are worth meeting</h2>
+    <div class="about-copy">
+      <p>
+        BEAM was founded to close the gap between students and the industries that shape culture. We bring in the people
+        who mix the records, market the Broadway tours and run the venues, and we go see where the work happens.
+      </p>
+      <p>
+        Our mission is to show University of Minnesota students the careers that exist in the arts and entertainment,
+        and to help them learn how business works in fine arts, music, film, television, theater and sports. You leave
+        knowing more about the field, and knowing a few people in it.
+      </p>
+    </div>
+  </section>
+
+  <section class="events" id="events">
+    <div class="section-head">
+      <h2>Events</h2>
+      <p>Usually a Thursday evening in a campus building</p>
+    </div>
+
+    <div class="next">
+      {upcoming.map((e, i) => (
+        <a class="next-event" href={`/event/${e.id}`} data-ends={e.end} hidden={i > 0}>
+          <Image src={e.image} alt={e.alt} width={320} />
+          <span>
+            <span class="next-label">Next up</span>
+            <strong>{e.title}</strong>
+            <span>{longDate(e)}, {timeRange(e)}</span>
+            <span>{e.location}</span>
+          </span>
+        </a>
+      ))}
+      <p class="next-empty" hidden={upcoming.length > 0}>
+        The next event isn't announced yet. <a href="#contact">Join the list</a> or{' '}
+        <a href="https://instagram.com/beam.umn">follow @beam.umn</a> to hear first.
+      </p>
+    </div>
+
+    <ul class="wall">
+      {newestFirst.map((e) => (
+        <li class:list={{ wide: e.image.width > e.image.height }}>
+          <a href={`/event/${e.id}`}>
+            <span class="poster">
+              <Image src={e.image} alt={e.alt} widths={[320, 480, 800, 1200]} sizes={e.image.width > e.image.height ? '(max-width: 800px) 100vw, 66vw' : '(max-width: 800px) 50vw, 33vw'} style={`view-transition-name: poster-${e.id}`} />
+            </span>
+            <span class="wall-text">
+            <span class="wall-title">{e.title}</span>
+            <span class="wall-meta">{e.summary}</span>
+            <time class="wall-meta" datetime={e.start}>{shortDate(e)}</time>
+            </span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  <section class="board" id="board">
+    <div class="section-head"><h2>Board</h2></div>
+    <div class="board-list">
+      {board.map((m) => m.bio ? (
+        <details name="board">
+          <summary>
+            <span class="board-name">{m.name}</span>
+            <span class="board-role">{m.role}</span>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14" /><path class="v" d="M12 5v14" /></svg>
+          </summary>
+          <div class="board-bio">
+            <p>{m.bio}</p>
+            {m.email && <a href={`mailto:${m.email}`}>{m.email}</a>}
+          </div>
+        </details>
+      ) : (
+        <div class="board-static">
+          <span class="board-name">{m.name}</span>
+          <span class="board-role">{m.role}</span>
+        </div>
+      ))}
+    </div>
+  </section>
+
+  <section class="contact" id="contact">
+    <h2>Say hello</h2>
+    <div class="contact-links">
+      <p>Want to come to an event, speak at one or work with us? Write to the board.</p>
+      <a href="mailto:beam@umn.edu">beam@umn.edu</a>
+      <a href="https://instagram.com/beam.umn">@beam.umn on Instagram</a>
+    </div>
+    <Signup id="contact-email" />
+  </section>
+</Base>
+
+<script>
+  // Drop events that have ended since the last deploy from the "Next up" spot.
+  const items = [...document.querySelectorAll<HTMLElement>('[data-ends]')];
+  const live = items.filter((el) => new Date(el.dataset.ends!) > new Date());
+  items.forEach((el) => (el.hidden = el !== live[0]));
+  if (!live.length) document.querySelector<HTMLElement>('.next-empty')!.hidden = false;
+
+  // The beam: follows a mouse, and tracks the scroll on touch screens.
+  const hero = document.querySelector<HTMLElement>('[data-hero]')!;
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const root = getComputedStyle(hero);
+    const rest = parseFloat(root.getPropertyValue('--rest'));
+    let target = rest, current = rest - 70, frame = 0;
+    const tick = () => {
+      current += (target - current) * 0.07;
+      hero.style.setProperty('--x', `${current.toFixed(2)}%`);
+      frame = Math.abs(target - current) > 0.05 ? requestAnimationFrame(tick) : 0;
+    };
+    const aim = (x: number) => { target = x; if (!frame) frame = requestAnimationFrame(tick); };
+    aim(rest);
+    if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
+      hero.addEventListener('pointermove', (e) => aim((e.clientX / innerWidth) * 100));
+      hero.addEventListener('pointerleave', () => aim(rest));
+    } else {
+      addEventListener('scroll', () => {
+        const p = Math.min(1, scrollY / hero.offsetHeight);
+        if (p < 1) aim(rest - p * 70);
+      }, { passive: true });
+    }
+  }
+</script>
